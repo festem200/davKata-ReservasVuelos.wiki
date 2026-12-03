@@ -1,0 +1,100 @@
+# Plan de implementación en GCP
+
+## Objetivo y orden
+
+Preparar un ambiente inicial de desarrollo para la aplicación en `kata-e1-reserva-vuelo`, siguiendo este orden: **infraestructura → Kubernetes → Firebase Hosting → GitHub Actions**. El frontend y backend permanecen en el repositorio `festem200/davKata-ReservasVuelos`.
+
+## Fase 0. Diagnóstico y preparación
+
+- [ ] Acceder al código completo y comprobar el estado de Git, rama y cambios existentes.
+- [ ] Identificar tecnologías, comandos de compilación y pruebas, configuración y puertos de frontend y backend.
+- [ ] Revisar `shared/` y otras dependencias que deban activar más de un flujo.
+- [ ] Identificar motor SQL, migraciones, credenciales y necesidades de persistencia.
+- [ ] Confirmar que `festem200` tiene acceso de escritura al repositorio y puede crear PR.
+- [ ] Confirmar que `festem2000@gmail.com` accede al proyecto y verificar permisos de IAM y políticas de organización.
+- [ ] Confirmar facturación, región, cuotas, APIs habilitadas y presupuesto; estimar costos antes de crear recursos.
+- [ ] Confirmar que el proyecto admite Firebase y que el frontend puede generarse como contenido estático.
+
+**Resultado:** decisiones técnicas confirmadas y alcance del primer ambiente acordado.
+
+## Fase 1. Infraestructura con Terraform
+
+### 1.1 Preparación inicial
+
+- [ ] Definir estructura `infra/`, versiones de Terraform y proveedores, y variables por ambiente.
+- [ ] Preparar bootstrap para el bucket privado de estado remoto, versionado, permisos y protección apropiada; migrar el estado inicial de forma controlada.
+- [ ] Identificar APIs necesarias y permisos para habilitarlas.
+- [ ] Separar recursos iniciales de identidad y estado para evitar dependencias circulares.
+
+### 1.2 Red
+
+- [ ] Crear VPC personalizada y subnet regional con acceso privado a Google cuando corresponda.
+- [ ] Definir rangos no superpuestos para nodos, Pods y Services; validar tamaños y redes existentes.
+- [ ] Reservar rango para Private Services Access y conectar Service Networking para Cloud SQL.
+- [ ] Definir nodos privados, acceso administrativo al clúster y reglas de red.
+- [ ] Evaluar salida a internet y configurar Cloud NAT y Cloud Router si son necesarios.
+
+### 1.3 Servicios y seguridad
+
+- [ ] Crear Artifact Registry para imágenes de contenedor.
+- [ ] Crear GKE Autopilot, definiendo acceso a API, identidad, red y observabilidad.
+- [ ] Crear Cloud SQL con motor por confirmar, IP privada, copias de seguridad y capacidad acorde al presupuesto.
+- [ ] Configurar secretos e identidades con privilegios mínimos; evitar guardar valores sensibles en Git o en el estado cuando sea posible.
+- [ ] Definir la entrada HTTPS y sus recursos, evitando que Terraform y el controlador de GKE administren el mismo recurso.
+- [ ] Configurar presupuesto y alertas. Las alertas no detienen automáticamente los gastos.
+- [ ] Ejecutar `terraform fmt`, `terraform validate` y revisar `terraform plan` antes de aplicar.
+
+**Resultado:** red, clúster, base de datos y servicios base disponibles. La aplicación aún no está desplegada.
+
+## Fase 2. Backend en Kubernetes
+
+- [ ] Crear o adaptar Dockerfile según la tecnología real y probar la imagen localmente.
+- [ ] Construir imagen identificada por commit y publicarla en Artifact Registry.
+- [ ] Preparar manifiestos o Kustomize en `k8s/`: namespace, Deployment, Service, configuración e identidad.
+- [ ] Definir requests y limits, sondas de inicio y salud, réplicas y estrategia de actualización.
+- [ ] Configurar acceso a Cloud SQL por IP privada; evaluar Cloud SQL Auth Proxy y su identidad.
+- [ ] Preparar migraciones como Job controlado, idempotencia y procedimiento de recuperación.
+- [ ] Configurar entrada HTTPS, certificados y CORS para el dominio del frontend.
+- [ ] Desplegar y comprobar rollout, logs, conexión a SQL y funciones principales.
+
+**Resultado:** API accesible por HTTPS y conectada a la base de datos, con pruebas básicas satisfactorias.
+
+## Fase 3. Frontend en Firebase Hosting
+
+- [ ] Preparar configuración de Firebase en el mismo proyecto, previa verificación de compatibilidad y permisos.
+- [ ] Definir y probar el comando de compilación y directorio de salida.
+- [ ] Configurar `firebase.json`, archivos estáticos y rewrites necesarios para rutas SPA.
+- [ ] Configurar la URL HTTPS de la API por ambiente; no incluir secretos en el frontend.
+- [ ] Publicar la primera versión y comprobar HTTPS, navegación directa, recarga y llamadas a la API.
+- [ ] Verificar CORS, caché y plan de reversión de versiones.
+
+**Resultado:** frontend publicado y flujo completo probado contra el backend.
+
+## Fase 4. GitHub Actions
+
+- [ ] Crear Workload Identity Federation para GitHub, con restricciones de repositorio y rama y credenciales temporales.
+- [ ] Definir identidades y permisos separados para infraestructura, backend y frontend.
+- [ ] Resolver conectividad del runner al endpoint de GKE; nodos privados no implican por sí solos un endpoint administrativo privado.
+- [ ] Crear `.github/workflows/infra.yml`: formato y validación; `plan` en PR y `apply` al integrar en la rama definida.
+- [ ] Crear `.github/workflows/backend.yml`: pruebas, imagen con SHA, publicación, migración controlada, rollout y verificación.
+- [ ] Crear `.github/workflows/frontend.yml`: pruebas, compilación, publicación en Firebase y verificación.
+- [ ] Usar filtros de rutas que cubran archivos compartidos, configuración y cambios en los propios workflows; incluir ejecución manual.
+- [ ] Establecer permisos mínimos de `GITHUB_TOKEN`, fijar versiones de acciones y separar configuración por ambiente.
+- [ ] Evitar despliegues simultáneos conflictivos con concurrencia y bloqueo de estado; coordinar cambios que requieran nueva infraestructura antes del backend o frontend.
+- [ ] Probar PR y merge de cada componente, fallos, reintentos y reversión.
+
+**Resultado:** despliegues repetibles y separados para cada componente del monorepositorio.
+
+## Criterios de cierre
+
+- [ ] Infraestructura reproducible y estado remoto protegido.
+- [ ] Backend operativo en GKE y base de datos accesible de forma privada.
+- [ ] Frontend estático operativo mediante HTTPS.
+- [ ] Flujos de GitHub probados con los permisos previstos.
+- [ ] Costos, accesos, procedimientos de recuperación y pendientes documentados.
+
+## Consideraciones
+
+- `terraform plan` en PR no debe exponer secretos ni entregar credenciales de escritura a código no confiable.
+- La creación inicial del backend remoto y de la identidad de GitHub requiere bootstrap antes de que el pipeline pueda administrar esos recursos.
+- El contenido de la wiki es una propuesta; los archivos y permisos del proyecto deben verificarse antes de implementar.

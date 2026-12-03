@@ -1,0 +1,46 @@
+# Bitácora del proyecto
+
+Registra por fecha las decisiones, los cambios realizados, las verificaciones y los pendientes de cada avance. Actualiza esta bitácora junto con la documentación o el código que cambie.
+
+## 2 de diciembre de 2026 | Inicio del proyecto
+
+### Primera decisión
+
+Adoptamos **Spec-Driven Development (SDD)**, o desarrollo guiado por especificaciones. Para cada funcionalidad, primero definimos el comportamiento esperado y los criterios de aceptación. Luego documentamos las decisiones técnicas y el plan de desarrollo, implementamos y verificamos el resultado contra la especificación.
+
+### Trabajo realizado
+
+- Revisamos las siete secciones de la prueba técnica *Sistema de Reservas de Vuelos en Tiempo Real*.
+- Creamos la estructura inicial de entrega con `backend/`, `frontend/`, `shared/`, `README.md` y los documentos obligatorios de arquitectura y uso de IA.
+- Documentamos las cuatro historias de usuario, sus escenarios de aceptación y los requisitos técnicos que guiarán la implementación.
+- Creamos el repositorio público para la entrega. [festem200/davKata-ReservasVuelos](https://github.com/festem200/davKata-ReservasVuelos)
+
+### Verificaciones
+
+- Comprobamos las rutas de entrega, los enlaces Markdown y la presencia de las cuatro historias de usuario.
+- Verificamos que el repositorio pertenece a `festem200` y que su visibilidad es pública.
+
+### Documentos de esta etapa
+
+- [Especificación funcional](Especificacion-funcional)
+- [Especificación técnica y plan de desarrollo](Especificacion-tecnica-y-plan-de-desarrollo)
+- [Arquitectura y decisiones técnicas](Arquitectura-y-decisiones-tecnicas)
+- [Uso de inteligencia artificial](Uso-de-inteligencia-artificial)
+
+### Pendientes
+
+- Definir el stack, el patrón arquitectónico y la persistencia.
+- Precisar el protocolo de tiempo real y la duración exacta del bloqueo temporal.
+- Implementar el prototipo y ejecutar los escenarios de aceptación.
+
+## 2 de diciembre de 2026 | Nombre del repositorio
+
+Renombramos `sistema-reservas-vuelos` a `davKata-ReservasVuelos` para seguir la convención de `davKata-CoreEcommerce` y `davKata-RastreoEnvios`. Actualizamos el remoto local `origin` y comprobamos que el repositorio conserva su historial y su visibilidad pública.
+
+## 2 de diciembre de 2026 | Especificación del primer incremento
+
+Priorizamos el bloqueo temporal de asientos (HU-02) porque permite comprobar con dos sesiones el problema de concurrencia planteado en el enunciado. Documentamos las transiciones del asiento y el escenario que verifica que solo una sesión obtiene el bloqueo y que las dos ven el asiento disponible cuando vence. Quedan por definir el mecanismo de concurrencia, la duración del bloqueo y el contrato de actualización en tiempo real. [Plan de desarrollo](Especificacion-tecnica-y-plan-de-desarrollo#primer-incremento)
+
+## 2 de diciembre de 2026 | Bloqueo al iniciar el pago
+
+Acotamos la retención de asientos para atender el riesgo de denegación de inventario. La selección queda como provisional. El bloqueo comienza cuando el servidor acepta el inicio del pago y dura hasta 10 minutos, con liberación anticipada por inactividad si la reserva sigue sin confirmar. El bloqueo y la liberación se reflejan en tiempo real. Actualizamos los criterios de aceptación y preparamos la justificación y la demo para la sustentación. Queda por definir el umbral de inactividad y las interacciones que cuentan como actividad. [Especificación funcional](Especificacion-funcional#hu-02-seleccionar-y-bloquear-un-asiento) · [Nota para la sustentación](Arquitectura-y-decisiones-tecnicas#denegación-de-inventario-y-sustentación)

@@ -1,0 +1,42 @@
+# Especificación técnica y plan de desarrollo
+
+Este borrador traduce la [especificación funcional](Especificacion-funcional) en reglas técnicas y verificaciones para la implementación. Las secciones 4 a 7 del enunciado sirven de referencia para la arquitectura y la entrega.
+
+## Reglas técnicas
+
+El estado de un asiento se identifica dentro de su vuelo. El servidor debe resolver las solicitudes concurrentes y aceptar como máximo un bloqueo activo o una reserva confirmada para ese asiento, según su estado. Las métricas de ocupación deben corresponder al estado de los asientos del vuelo.
+
+| Estado actual del asiento | Operación | Estado resultante |
+| --- | --- | --- |
+| Disponible | El cliente selecciona el asiento en el mapa. | Disponible. |
+| Disponible | El servidor acepta el inicio del pago. | Bloqueado. |
+| Bloqueado | Se alcanzan 10 minutos desde el bloqueo sin confirmar la reserva. | Disponible. |
+| Bloqueado | Se cumple el criterio de inactividad sin confirmar la reserva. | Disponible. |
+| Bloqueado | Se confirma la reserva con el bloqueo vigente. | Ocupado. |
+
+El servidor cuenta los 10 minutos desde que acepta el inicio del pago. Cada cambio efectivo de disponibilidad actualiza el mapa de asientos y la vista de ocupación. Los cambios de estado del vuelo actualizan la lista de resultados.
+
+## Primer incremento
+
+Validar el flujo con un vuelo de prueba en dos sesiones independientes (HU-02).
+
+1. Ambas sesiones seleccionan el mismo asiento y lo siguen viendo disponible.
+2. Las dos pulsan **Iniciar pago** al mismo tiempo. Una obtiene el bloqueo y las dos ven el asiento bloqueado sin recargar la página.
+3. Sin confirmación, comprobar por separado la liberación a los 10 minutos y la liberación anticipada por inactividad, una vez definido su criterio. En ambos casos, las dos sesiones vuelven a ver el asiento disponible y una de ellas puede iniciar un nuevo pago.
+
+## Decisiones de diseño pendientes
+
+- Seleccionar el patrón arquitectónico, el stack y la persistencia, y justificar la elección en [arquitectura](Arquitectura-y-decisiones-tecnicas).
+- Definir los contratos de la API y de las actualizaciones en tiempo real, incluido cómo los clientes obtienen el estado inicial del vuelo y de sus asientos.
+- Elegir el mecanismo que resolverá la concurrencia y permitirá aplicar de forma consistente el bloqueo, la liberación y la confirmación.
+- Definir qué actividad cuenta y cuánto tiempo sin actividad libera el bloqueo antes del límite de 10 minutos. Precisar cómo se resuelve una confirmación que coincide con la liberación.
+
+## Orden de desarrollo y verificación
+
+- [x] Documentar la selección provisional, el bloqueo al iniciar el pago y las condiciones de liberación.
+- [ ] Definir la arquitectura, los contratos y los comandos de ejecución local.
+- [ ] Implementar el mapa, el bloqueo al iniciar el pago y la liberación por vencimiento o inactividad. Probar con dos sesiones que intentan iniciar el pago del mismo asiento (HU-02).
+- [ ] Implementar la confirmación con pago ficticio. Verificar el código de reserva y comprobar que no se crean reservas duplicadas para el mismo asiento (HU-03).
+- [ ] Implementar la búsqueda y comprobar los cambios de estado del vuelo con la lista abierta (HU-01).
+- [ ] Implementar la vista de ocupación y comprobar los tres cambios de estado con dos sesiones abiertas (HU-04).
+- [ ] Verificar la instalación y ejecución local, completar la documentación obligatoria y revisar la lista de entrega de la sección 7 del enunciado.
